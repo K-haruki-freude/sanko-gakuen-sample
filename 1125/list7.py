@@ -3,14 +3,14 @@ import tkinter
 BLACK = 1
 WHITE = 2
 board = [
-    [0,2,2,2,2,2,2,1],
-    [2,2,0,0,0,0,0,0],
-    [2,0,2,0,0,1,0,0],
-    [2,0,0,1,0,2,0,0],
-    [2,0,0,0,0,2,0,0],
-    [2,0,0,1,2,0,2,1],
-    [2,0,0,0,0,2,0,0],
-    [1,0,0,0,0,1,0,0],
+ [0, 2, 2, 0, 2, 2, 2, 1],
+ [2, 0, 0, 0, 0, 0, 0, 0],
+ [2, 0, 2, 0, 0, 1, 2, 0],
+ [1, 0, 0, 1, 0, 2, 2, 0],
+ [0, 0, 0, 0, 0, 2, 2, 0],
+ [0, 0, 0, 1, 2, 0, 2, 1],
+ [2, 0, 0, 2, 0, 2, 0, 0],
+ [1, 0, 0, 0, 0, 1, 0, 0]
 ]
 
 def click(e):
@@ -33,6 +33,8 @@ def banmen():
                 cvs.create_oval(X+10, Y+10, X+70, Y+70, fill="black", width=0)
             if board[y][x]==WHITE:
                 cvs.create_oval(X+10, Y+10, X+70, Y+70, fill="white", width=0)
+            if kaeseru(x, y, BLACK)>0:
+                cvs.create_oval(X+5, Y+5, X+75, Y+75, outline="cyan", width=2)
     cvs.update()
 
 # 石を打ち、相手の石をひっくり返す
@@ -58,6 +60,30 @@ def ishi_utsu(x, y, iro):
                         sy -= dy
                         board[sy][sx] = iro
                     break
+
+# そこに打つといくつ返せるか数える
+def kaeseru(x, y, iro):
+    if board[y][x]>0:
+        return -1 # 置けないマス
+    total = 0
+    for dy in range(-1, 2):
+        for dx in range(-1, 2):
+            k = 0
+            sx = x
+            sy = y
+            while True:
+                sx += dx
+                sy += dy
+                if sx<0 or sx>7 or sy<0 or sy>7:
+                    break
+                if board[sy][sx]==0:
+                    break
+                if board[sy][sx]==3-iro:
+                    k += 1
+                if board[sy][sx]==iro:
+                    total += k
+                    break
+    return total
 
 root = tkinter.Tk()
 root.title("リバーシ")
