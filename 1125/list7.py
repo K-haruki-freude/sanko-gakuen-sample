@@ -1,29 +1,36 @@
 import tkinter
+import random
 
 BLACK = 1
 WHITE = 2
+mx = 0
+my = 0
+mc = 0
+proc = 0
+turn = 0
+msg = ""
 board = [
- [0, 2, 2, 0, 2, 2, 2, 1],
- [2, 0, 0, 0, 0, 0, 0, 0],
- [2, 0, 2, 0, 0, 1, 2, 0],
- [1, 0, 0, 1, 0, 2, 2, 0],
- [0, 0, 0, 0, 0, 2, 2, 0],
- [0, 0, 0, 1, 2, 0, 2, 1],
- [2, 0, 0, 2, 0, 2, 0, 0],
- [1, 0, 0, 0, 0, 1, 0, 0]
+ [0, 0, 0, 0, 0, 0, 0, 0],
+ [0, 0, 0, 0, 0, 0, 0, 0],
+ [0, 0, 0, 0, 0, 0, 0, 0],
+ [0, 0, 0, 2, 1, 0, 0, 0],
+ [0, 0, 0, 1, 2, 0, 0, 0],
+ [0, 0, 0, 0, 0, 0, 0, 0],
+ [0, 0, 0, 0, 0, 0, 0, 0],
+ [0, 0, 0, 0, 0, 0, 0, 0]
 ]
 
 def click(e):
+    global mx, my, mc
+    mc = 1
     mx = int(e.x/80)
     my = int(e.y/80)
     if mx>7: mx = 7
     if my>7: my = 7
-    if board[my][mx]==0:
-        ishi_utsu(mx, my, BLACK)
-    banmen()
 
 def banmen():
     cvs.delete("all")
+    cvs.create_text(320, 670, text=msg, fill="silver")
     for y in range(8):
         for x in range(8):
             X = x*80
@@ -33,8 +40,6 @@ def banmen():
                 cvs.create_oval(X+10, Y+10, X+70, Y+70, fill="black", width=0)
             if board[y][x]==WHITE:
                 cvs.create_oval(X+10, Y+10, X+70, Y+70, fill="white", width=0)
-            if kaeseru(x, y, BLACK)>0:
-                cvs.create_oval(X+5, Y+5, X+75, Y+75, outline="cyan", width=2)
     cvs.update()
 
 # 石を打ち、相手の石をひっくり返す
@@ -85,11 +90,68 @@ def kaeseru(x, y, iro):
                     break
     return total
 
+# 打てるマスがあるか調べる
+def uteru_masu(iro):
+    for y in range(8):
+        for x in range(8):
+            if kaeseru(x, y, iro)>0:
+                return True
+    return False
+
+#コンピュータの思考ルーチン
+def computer_0(iro): # ランダムに打つ
+    while True:
+        rx = random.randint(0, 7)
+        ry = random.randint(0, 7)
+        if kaeseru(rx, ry, iro)>0:
+            return rx, ry
+
+def main():
+    global mc, proc, turn, msg
+    banmen()
+    if proc==0: # スタート待ち
+        msg = "クリックして開始します"
+        if mc==1: # ウィンドウをクリック
+            mc = 0
+            turn = 0
+            proc = 1
+    elif proc==1: # どちらの番か表示
+        msg = "あなたの番です"
+        if turn==1:
+            msg = "コンピュータ 考え中."
+        proc = 2
+    elif proc==2: # 石を打つマスを決める
+        if turn==0: # プレイヤー
+            if mc==1:
+                mc = 0
+                if kaeseru(mx, my, BLACK)>0:
+                    ishi_utsu(mx, my, BLACK)
+                    proc = 3
+        else: # コンピュータ
+            cx, cy = computer_0(WHITE)
+            ishi_utsu(cx, cy, WHITE)
+            proc = 3
+    elif proc==3: # 打つ番を交代
+        turn = 1-turn
+        proc = 4
+    elif proc==4: # 打てるマスがあるか
+        if uteru_masu(BLACK)==False and uteru_masu(WHITE)==False:
+            msg = "どちらも打てないので終了です"
+        elif turn==0 and uteru_masu(BLACK)==False:
+            msg = "あなたは打てないのでパス"
+            proc = 3
+        elif turn==1 and uteru_masu(WHITE)==False:
+            msg = "コンピュータは打てないのでパス"
+            proc = 3
+        else:
+            proc = 1
+    root.after(100, main)
+
 root = tkinter.Tk()
 root.title("リバーシ")
 root.resizable(False, False)
 root.bind("<Button>", click)
 cvs = tkinter.Canvas(width=640, height=700, bg="green")
 cvs.pack()
-banmen()
+root.after(100, main)
 root.mainloop()
